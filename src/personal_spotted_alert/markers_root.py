@@ -8,6 +8,7 @@ _SETTINGS_ATTR = '_ExternalFlashComponent__settings'
 
 _original_create = None
 _original_populate = None
+_original_fire_event = None
 
 
 def isKillCam(manager):
@@ -51,8 +52,16 @@ def _patched_populate(self):
     _check_root(self)
 
 
+def _patched_fire_event(self, event, *args, **kwargs):
+    # Listeners bind to the first MARKERS_CREATED; our root loads late, so the kill cam must not win
+    from gui.shared.events import MarkersManagerEvent
+    if isKillCam(self) and event.eventType == MarkersManagerEvent.MARKERS_CREATED:
+        return
+    return _original_fire_event(self, event, *args, **kwargs)
+
+
 def apply_patch():
-    global _original_create, _original_populate
+    global _original_create, _original_populate, _original_fire_event
     from gui.Scaleform.daapi.view.battle.shared.markers2d.manager import MarkersManager
 
     if _original_create is None:
@@ -63,9 +72,13 @@ def apply_patch():
         _original_populate = MarkersManager._populate
     MarkersManager._populate = _patched_populate
 
+    if _original_fire_event is None:
+        _original_fire_event = MarkersManager.fireEvent
+    MarkersManager.fireEvent = _patched_fire_event
+
 
 def remove_patch():
-    global _original_create, _original_populate
+    global _original_create, _original_populate, _original_fire_event
     from gui.Scaleform.daapi.view.battle.shared.markers2d.manager import MarkersManager
 
     if _original_create is not None:
@@ -75,3 +88,7 @@ def remove_patch():
     if _original_populate is not None:
         MarkersManager._populate = _original_populate
         _original_populate = None
+
+    if _original_fire_event is not None:
+        MarkersManager.fireEvent = _original_fire_event
+        _original_fire_event = None

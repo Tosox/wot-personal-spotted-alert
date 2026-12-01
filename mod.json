@@ -1,6 +1,6 @@
 {
     "id": "de.tosox.personal_spotted_alert",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "name": "Personal Spotted Alert",
     "description": "Shows an icon next to the marker of each enemy you personally detect",
     "author": "Tosox",
